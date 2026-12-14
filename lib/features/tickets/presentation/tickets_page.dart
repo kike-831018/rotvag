@@ -1,0 +1,211 @@
+//lib/features/tickets/presentation/tickets_page.dart
+
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import 'package:rotvag/core/firebase/firebase_providers.dart';
+import 'package:rotvag/features/auth/presentation/auth_controller.dart';
+
+import '../data/ticket.dart';
+import '../data/tickets_repository.dart';
+
+final ticketsRepositoryProvider = Provider(
+  (r) => TicketsRepository(r.watch(firestoreProvider), () => requireSession(r)),
+);
+final ticketsProvider = FutureProvider.autoDispose<List<Ticket>>((r) {
+  r.watch(authControllerProvider);
+  return r.watch(ticketsRepositoryProvider).list();
+});
+
+final _fmt = DateFormat.yMd('es_CO').add_Hm();
+String _date(DateTime? d) => d == null ? '-' : _fmt.format(d.toLocal());
+
+class TicketsPage extends ConsumerWidget {
+  const TicketsPage({super.key});
+
+  Future<void> _setEstado(
+    BuildContext context,
+    WidgetRef ref,
+    Ticket t,
+    String estado,
+  ) async {
+    try {
+      await ref.read(ticketsRepositoryProvider).setEstado(t.id, estado);
+      ref.invalidate(ticketsProvider);
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.toString())));
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tickets = ref.watch(ticketsProvider);
+    final scheme = Theme.of(context).colorScheme;
+    return Scaffold(
+      body: tickets.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (e, _) => Center(child: Text(e.toString())),
+        data: (list) => list.isEmpty
+            ? const Center(child: Text('No hay tickets.'))
+            : ListView(
+                children: [
+                  for (final t in list)
+                    ListTile(
+                      tileColor: t.slaIncumplido ? scheme.errorContainer : null,
+                      title: Text(t.titulo),
+                      subtitle: Text(
+                        '${t.cliente} · ${t.prioridad} · ${t.estado}\nSLA: ${_date(t.slaDeadline)}',
+                      ),
+                      isThreeLine: true,
+                      onTap: () =>
+                          Navigator.of(context, rootNavigator: true).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => TicketChatPage(ticket: t),
+                            ),
+                          ),
+                      trailing: Wrap(
+                        children: [
+                          IconButton(
+                            tooltip: 'En progreso',
+                            icon: const Icon(Icons.play_arrow),
+                            onPressed: () =>
+                                _setEstado(context, ref, t, 'en_progreso'),
+                          ),
+                          IconButton(
+                            tooltip: 'Cerrar',
+                            icon: const Icon(Icons.check),
+                            onPressed: () =>
+                                _setEstado(context, ref, t, 'cerrado'),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+      ),
+    );
+  }
+}
+
+class TicketChatPage extends ConsumerStatefulWidget {
+  const TicketChatPage({super.key, required this.ticket});
+  final Ticket ticket;
+  @override
+  ConsumerState<TicketChatPage> createState() => _TicketChatPageState();
+}
+
+class _TicketChatPageState extends ConsumerState<TicketChatPage> {
+  final _input = TextEditingController();
+  final _scroll = ScrollController();
+  List<TicketMessage> _messages = const [];
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _refresh();
+    _timer = Timer.periodic(const Duration(seconds: 5), (_) => _refresh());
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _input.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  Future<void> _refresh() async {
+    try {
+      final m = await ref
+          .read(ticketsRepositoryProvider)
+          .messages(widget.ticket.id);
+      if (!mounted) return;
+      setState(() => _messages = m);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_scroll.hasClients) {
+          _scroll.jumpTo(_scroll.position.maxScrollExtent);
+        }
+      });
+    } catch (_) {
+      /* el sondeo reintenta en 5 s */
+    }
+  }
+
+  Future<void> _send() async {
+    final text = _input.text.trim();
+    if (text.isEmpty) return;
+    try {
+      await ref
+          .read(ticketsRepositoryProvider)
+          .sendMessage(widget.ticket.id, text);
+      _input.clear();
+      await _refresh();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.toString())));
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = widget.ticket;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(t.titulo),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(24),
+          child: Text('Estado: ${t.estado} · Prioridad: ${t.prioridad}'),
+        ),
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: ListView(
+              controller: _scroll,
+              padding: const EdgeInsets.all(12),
+              children: [
+                for (final m in _messages)
+                  ListTile(
+                    dense: true,
+                    title: Text(m.autor),
+                    subtitle: Text(m.mensaje),
+                    trailing: Text(
+                      _date(m.createdAt),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          SafeArea(
+            child: Row(
+              children: [
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: TextField(
+                      controller: _input,
+                      onSubmitted: (_) => _send(),
+                      decoration: const InputDecoration(
+                        hintText: 'Escribe un mensaje',
+                      ),
+                    ),
+                  ),
+                ),
+                IconButton(icon: const Icon(Icons.send), onPressed: _send),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

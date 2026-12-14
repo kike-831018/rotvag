@@ -1,0 +1,63 @@
+# Dart / Flutter: dependencias y archivos generados localmente
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+build/
+coverage/
+doc/api/
+**/doc/api/
+*.symbols
+*.map.json
+
+# IDEs y sistema operativo
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# Logs y archivos temporales
+*.log
+*.pyc
+*.class
+.history/
+.build/
+.buildlog/
+.widget_preview/
+
+# Variables de entorno y secretos locales
+.env
+.env.*
+!.env.example
+!.env.*.example
+secrets/
+.secrets/
+
+# Credenciales privadas de Firebase / Google Cloud
+service-account*.json
+*service-account*.json
+*firebase-adminsdk*.json
+firebase-admin*.json
+*-adminsdk-*.json
+
+# Firma de aplicaciones móviles (no subir llaves privadas)
+*.jks
+*.keystore
+key.properties
+**/key.properties
+*.p12
+*.mobileprovision
+*.pem
+
+# Firebase local, emuladores y logs de depuración
+.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log

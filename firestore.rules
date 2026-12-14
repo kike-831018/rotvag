@@ -1,0 +1,221 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function profilePath() { return /databases/$(database)/documents/users/$(request.auth.uid); }
+    function role() { return signedIn() && exists(profilePath()) ? get(profilePath()).data.role : 'none'; }
+    function isAdmin() { return role() == 'admin'; }
+    function isTech() { return role() == 'tecnico'; }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+
+    // Perfiles y roles
+    match /users/{uid} {
+      allow get: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['nombre', 'email', 'role', 'createdAt'])
+        && request.resource.data.nombre is string
+        && request.resource.data.nombre.size() > 0 && request.resource.data.nombre.size() <= 120
+        && request.resource.data.email is string && request.resource.data.email.size() <= 254
+        && request.resource.data.role in ['admin', 'tecnico', 'tendero']
+        && request.resource.data.createdAt == request.time;
+      allow update: if (
+          isAdmin()
+          && changed().hasOnly(['nombre', 'role'])
+          && request.resource.data.nombre is string
+          && request.resource.data.nombre.size() > 0
+          && request.resource.data.nombre.size() <= 120
+          && request.resource.data.role in ['admin', 'tecnico', 'tendero']
+        ) || (
+          signedIn()
+          && request.auth.uid == uid
+          && changed().hasOnly(['nombre'])
+          && request.resource.data.nombre is string
+          && request.resource.data.nombre.size() > 0
+          && request.resource.data.nombre.size() <= 120
+        );
+      allow delete: if isAdmin() && uid != request.auth.uid;
+    }
+
+        // Perfil del emisor (reemplaza las variables DIAN_ISSUER_* del backend)
+    match /config/issuer {
+      allow get: if isAdmin() || isTech() || role() == 'tendero';
+      allow write: if isAdmin();
+    }
+
+    // Facturas preparadas: admin todas; cada usuario las suyas
+    match /invoices/{id} {
+      allow read: if isAdmin() || (signedIn() && resource.data.createdBy == request.auth.uid);
+      allow create: if validInvoice(request.resource.data, id);
+      allow delete: if (isAdmin() || (signedIn() && resource.data.createdBy == request.auth.uid))
+        && resource.data.electronic == false
+        && (!('sourceId' in resource.data)
+          || resource.data.sourceId == null
+          || releaseLinkedOrder(resource.data.sourceId, id));
+    }
+
+    function linkedOrderOk(orderId, sourceType, invoiceId) {
+      let order = /databases/$(database)/documents/serviceOrders/$(orderId);
+      return sourceType == 'service'
+        && get(order).data.isInvoiced == false
+        && getAfter(order).data.isInvoiced == true
+        && getAfter(order).data.invoiceId == invoiceId
+        && (isAdmin() || get(order).data.createdBy == request.auth.uid);
+    }
+
+    function releaseLinkedOrder(orderId, invoiceId) {
+      let order = /databases/$(database)/documents/serviceOrders/$(orderId);
+      return get(order).data.isInvoiced == true
+        && (!('invoiceId' in get(order).data)
+          || get(order).data.invoiceId == invoiceId)
+        && getAfter(order).data.isInvoiced == false
+        && getAfter(order).data.invoiceId == null
+        && (isAdmin() || get(order).data.createdBy == request.auth.uid);
+    }
+
+    function validInvoice(d, invoiceId) {
+      return role() in ['admin', 'tecnico', 'tendero']
+        && d.keys().hasOnly([
+          'issueDate', 'issueTime', 'currency', 'issuer', 'buyer', 'items', 'totals',
+          'status', 'electronic', 'sourceType', 'sourceId', 'paymentMethod',
+          'createdBy', 'creatorName', 'createdAt', 'delivery'
+        ])
+        && d.createdBy == request.auth.uid
+        && d.createdAt == request.time
+        && d.status == 'draft'
+        && d.electronic == false
+        && d.paymentMethod in ['efectivo', 'transferencia', 'tarjeta', 'pendiente']
+        && d.sourceType in ['store', 'service', 'manual']
+        && (isAdmin()
+            || (role() == 'tecnico' && d.sourceType == 'service')
+            || (role() == 'tendero' && d.sourceType == 'store'))
+        && d.items is list && d.items.size() >= 1 && d.items.size() <= 100
+        && d.buyer is map && d.buyer.name is string
+        && d.buyer.name.size() > 0 && d.buyer.name.size() <= 200
+        && d.totals is map && d.totals.payable is string
+        && (d.sourceId == null || linkedOrderOk(d.sourceId, d.sourceType, invoiceId));
+    }
+
+    // Versiones legales vigentes (lectura pública para el formulario de contacto)
+    match /config/legal {
+      allow get: if true;
+      allow write: if isAdmin();
+    }
+
+    // Solicitudes comerciales: cualquiera puede crear una válida; solo admin la gestiona
+    match /leads/{id} {
+      allow read, update, delete: if isAdmin();
+      allow create: if validLead(request.resource.data);
+    }
+    function legalVersions() { return get(/databases/$(database)/documents/config/legal).data.versions; }
+    function validLead(d) {
+      return d.keys().hasOnly(['nombre', 'email', 'tipo', 'plan', 'mensaje', 'estado', 'consents', 'legalVersions', 'createdAt'])
+        && d.keys().hasAll(['nombre', 'email', 'tipo', 'plan', 'mensaje', 'estado', 'consents', 'legalVersions', 'createdAt'])
+        && d.nombre is string && d.nombre.size() > 0 && d.nombre.size() <= 120
+        && d.email is string && d.email.size() <= 254
+        && d.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+        && d.tipo in ['individual', 'empresa']
+        && d.plan in ['rotundo-digital', 'vagabundo-digital', 'rotundo-vagabundo', 'rot-vag-empresarial', 'otros']
+        && d.mensaje is string && d.mensaje.size() <= 2000
+        && d.estado == 'validado'
+        && d.createdAt == request.time
+        && d.consents is list
+        && d.consents.hasAll(['privacidad', 'contrato'])
+        && d.consents.hasOnly(['privacidad', 'contrato', 'consentimiento'])
+        && d.legalVersions is map
+        && d.legalVersions.keys().hasOnly(['privacidad', 'contrato', 'consentimiento'])
+        && d.legalVersions.privacidad == legalVersions().privacidad
+        && d.legalVersions.contrato == legalVersions().contrato
+        && (!('consentimiento' in d.legalVersions) || d.legalVersions.consentimiento == legalVersions().consentimiento);
+    }
+
+    match /clients/{id} {
+      allow read, write: if isAdmin();
+    }
+
+    // Registros antiguos de postulaciones: solo admin. Las nuevas respuestas
+    // y los PDF se reciben en Google Forms/Drive, no desde Flutter/Firestore.
+    match /careersApplications/{id} {
+      allow read, write: if isAdmin();
+    }
+
+    // Tickets: admin todos; técnico solo los asignados a él
+    match /tickets/{id} {
+      allow read: if isAdmin() || (isTech() && resource.data.tecnicoId == request.auth.uid);
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin()
+        || (isTech() && resource.data.tecnicoId == request.auth.uid
+            && changed().hasOnly(['estado', 'updatedAt', 'closedAt'])
+            && request.resource.data.estado in ['abierto', 'en_progreso', 'esperando_cliente', 'cerrado']);
+
+      match /messages/{mid} {
+        function ticketTech() { return get(/databases/$(database)/documents/tickets/$(id)).data.tecnicoId; }
+        allow read: if isAdmin() || (isTech() && ticketTech() == request.auth.uid);
+        allow create: if (isAdmin() || (isTech() && ticketTech() == request.auth.uid))
+          && request.resource.data.keys().hasOnly(['mensaje', 'autorRol', 'autorId', 'autorNombre', 'createdAt'])
+          && request.resource.data.autorId == request.auth.uid
+          && request.resource.data.autorRol == role()
+          && request.resource.data.mensaje is string
+          && request.resource.data.mensaje.size() > 0 && request.resource.data.mensaje.size() <= 2000
+          && request.resource.data.createdAt == request.time;
+      }
+    }
+
+    // Órdenes de servicio: admin todas; técnico las que creó
+    match /serviceOrders/{id} {
+      allow read: if isAdmin() || (isTech() && resource.data.createdBy == request.auth.uid);
+      allow create: if (isAdmin() || isTech())
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.customerName is string
+        && request.resource.data.customerName.size() > 0 && request.resource.data.customerName.size() <= 160
+        && request.resource.data.device is string
+        && request.resource.data.device.size() > 0 && request.resource.data.device.size() <= 160
+        && request.resource.data.kind in ['taller', 'visita']
+        && request.resource.data.status == 'abierta'
+        && request.resource.data.isInvoiced == false
+        && request.resource.data.chargeLines is list
+        && request.resource.data.chargeLines.size() <= 30
+        && (!('invoiceId' in request.resource.data)
+          || request.resource.data.invoiceId == null)
+        && request.resource.data.createdAt == request.time
+        && (request.resource.data.kind != 'visita'
+            || (request.resource.data.visitAddress is string && request.resource.data.visitAddress.size() > 0));
+      allow update: if (isAdmin() || (isTech() && resource.data.createdBy == request.auth.uid))
+        && (changed().hasOnly(['checklist', 'notes', 'parts', 'chargeLines', 'status', 'updatedAt'])
+            && (!changed().hasAny(['chargeLines']) || resource.data.isInvoiced != true)
+            && (!('chargeLines' in request.resource.data)
+              || (request.resource.data.chargeLines is list
+                && request.resource.data.chargeLines.size() <= 30))
+            || (
+              changed().hasOnly(['isInvoiced', 'invoiceId', 'updatedAt'])
+              && (
+                (resource.data.isInvoiced == false
+                  && request.resource.data.isInvoiced == true
+                  && request.resource.data.invoiceId is string
+                  && existsAfter(/databases/$(database)/documents/invoices/$(request.resource.data.invoiceId))
+                  && getAfter(/databases/$(database)/documents/invoices/$(request.resource.data.invoiceId)).data.sourceType == 'service'
+                  && getAfter(/databases/$(database)/documents/invoices/$(request.resource.data.invoiceId)).data.sourceId == id
+                  && getAfter(/databases/$(database)/documents/invoices/$(request.resource.data.invoiceId)).data.createdBy == request.auth.uid)
+                || (resource.data.isInvoiced == true
+                  && request.resource.data.isInvoiced == false
+                  && request.resource.data.invoiceId == null
+                  && resource.data.invoiceId is string
+                  && exists(/databases/$(database)/documents/invoices/$(resource.data.invoiceId))
+                  && !existsAfter(/databases/$(database)/documents/invoices/$(resource.data.invoiceId))
+                  && get(/databases/$(database)/documents/invoices/$(resource.data.invoiceId)).data.electronic == false
+                  && (isAdmin()
+                    || get(/databases/$(database)/documents/invoices/$(resource.data.invoiceId)).data.createdBy == request.auth.uid))
+              )
+            ))
+        && request.resource.data.status in ['abierta', 'en_progreso', 'lista', 'entregada'];
+    }
+
+    match /auditLogs/{id} {
+      allow read: if isAdmin();
+      allow create: if (isAdmin() || isTech())
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.role == role();
+    }
+  }
+}
