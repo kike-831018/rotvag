@@ -48,3 +48,9 @@ class _StartupError extends StatelessWidget {
     ),
   );
 }
+
+
+git add .
+git commit -m "Correcion en el lottie"
+git remote add origin https://github.com/kike-831018/rotvag.git
+git push -u origin main
