@@ -25,78 +25,133 @@ class CareersPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Trabaje con nosotros')),
-    body: SafeArea(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Oportunidades laborales',
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
-                const SizedBox(height: 6),
-                const Text(
-                  'Explora las vacantes disponibles y envía tu hoja de vida en PDF. Google Forms puede pedirte iniciar sesión con una cuenta de Google.',
-                ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-              stream: FirebaseFirestore.instance
-                  .collection('careersVacancies')
-                  .where('active', isEqualTo: true)
-                  .snapshots(),
-              builder: (context, snapshot) {
-                if (snapshot.hasError) {
-                  return const Center(
-                    child: Text('No se pudieron cargar las vacantes.'),
-                  );
-                }
-                if (!snapshot.hasData) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-                final vacancies =
-                    snapshot.data!.docs
-                        .map(CareersVacancy.fromDocument)
-                        .toList()
-                      ..sort((a, b) => a.title.compareTo(b.title));
-                if (vacancies.isEmpty) {
-                  return const Center(
-                    child: Padding(
-                      padding: EdgeInsets.all(24),
-                      child: Text(
-                        'Por ahora no hay vacantes publicadas. Puedes enviar tu hoja de vida para futuras oportunidades.',
-                        textAlign: TextAlign.center,
-                      ),
+    body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance
+          .collection('config')
+          .doc('careers')
+          .snapshots(),
+      builder: (context, settingsSnapshot) {
+        final acceptingApplications =
+            settingsSnapshot.data?.data()?['acceptingApplications'] == true;
+        return SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Oportunidades laborales',
+                      style: Theme.of(context).textTheme.headlineSmall,
                     ),
-                  );
-                }
-                return ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-                  itemCount: vacancies.length,
-                  itemBuilder: (context, index) =>
-                      _VacancyCard(vacancy: vacancies[index]),
-                );
-              },
-            ),
+                    const SizedBox(height: 6),
+                    const Text(
+                      'Conoce las oportunidades disponibles en RotVag.',
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                  stream: FirebaseFirestore.instance
+                      .collection('careersVacancies')
+                      .where('active', isEqualTo: true)
+                      .snapshots(),
+                  builder: (context, snapshot) {
+                    if (snapshot.hasError) {
+                      return const Center(
+                        child: Text('No se pudieron cargar las vacantes.'),
+                      );
+                    }
+                    if (!snapshot.hasData) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
+                    final vacancies =
+                        snapshot.data!.docs
+                            .map(CareersVacancy.fromDocument)
+                            .toList()
+                          ..sort((a, b) => a.title.compareTo(b.title));
+                    if (vacancies.isEmpty) {
+                      return ListView(
+                        padding: const EdgeInsets.all(20),
+                        children: [
+                          _NoVacanciesBanner(
+                            acceptingApplications: acceptingApplications,
+                          ),
+                        ],
+                      );
+                    }
+                    return ListView.builder(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                      itemCount: vacancies.length,
+                      itemBuilder: (context, index) =>
+                          _VacancyCard(vacancy: vacancies[index]),
+                    );
+                  },
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+                child: FilledButton.icon(
+                  onPressed: acceptingApplications
+                      ? () => _openForm(context)
+                      : null,
+                  icon: Icon(
+                    acceptingApplications
+                        ? Icons.upload_file_outlined
+                        : Icons.pause_circle_outline,
+                  ),
+                  label: Text(
+                    acceptingApplications
+                        ? 'Enviar hoja de vida en PDF'
+                        : 'Recepción de hojas de vida cerrada',
+                  ),
+                ),
+              ),
+            ],
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-            child: FilledButton.icon(
-              onPressed: () => _openForm(context),
-              icon: const Icon(Icons.upload_file_outlined),
-              label: const Text('Enviar hoja de vida en PDF'),
-            ),
-          ),
-        ],
-      ),
+        );
+      },
     ),
   );
+}
+
+class _NoVacanciesBanner extends StatelessWidget {
+  const _NoVacanciesBanner({required this.acceptingApplications});
+
+  final bool acceptingApplications;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Card(
+      color: colors.surfaceContainerHighest,
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.work_outline, size: 48, color: colors.primary),
+            const SizedBox(height: 12),
+            Text(
+              'En este momento no tenemos vacantes',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              acceptingApplications
+                  ? 'Puedes compartir tu hoja de vida en PDF. La tendremos en cuenta para futuras oportunidades.'
+                  : 'Gracias por tu interés en trabajar con nosotros. La recepción de hojas de vida está cerrada por ahora; vuelve a visitarnos para conocer futuras oportunidades.',
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _VacancyCard extends StatelessWidget {

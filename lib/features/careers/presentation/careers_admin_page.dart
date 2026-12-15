@@ -56,6 +56,28 @@ class CareersAdminPage extends StatelessWidget {
     }
   }
 
+  Future<void> _setApplicationsOpen(
+    BuildContext context,
+    bool acceptingApplications,
+  ) async {
+    try {
+      await FirebaseFirestore.instance.collection('config').doc('careers').set({
+        'acceptingApplications': acceptingApplications,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    } catch (error) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'No se pudo cambiar la recepción de hojas de vida: $error',
+            ),
+          ),
+        );
+      }
+    }
+  }
+
   Future<void> _delete(BuildContext context, CareersVacancy vacancy) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -115,7 +137,45 @@ class CareersAdminPage extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 const Text(
-                  'Agrega en Google Forms una pregunta obligatoria para que la persona indique a qué vacante se postula. La página muestra vacantes activas; si no hay ninguna, permite enviar una hoja de vida para futuras oportunidades.',
+                  'Agrega en Google Forms una pregunta obligatoria para que la persona indique a qué vacante se postula. Desde aquí puedes abrir o cerrar la recepción de hojas de vida; el cambio se refleja en la página pública.',
+                ),
+                const SizedBox(height: 16),
+                StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+                  stream: FirebaseFirestore.instance
+                      .collection('config')
+                      .doc('careers')
+                      .snapshots(),
+                  builder: (context, settingsSnapshot) {
+                    final acceptingApplications =
+                        settingsSnapshot.data
+                            ?.data()?['acceptingApplications'] ==
+                        true;
+                    return Card(
+                      child: SwitchListTile(
+                        secondary: Icon(
+                          acceptingApplications
+                              ? Icons.mark_email_read_outlined
+                              : Icons.pause_circle_outline,
+                        ),
+                        title: const Text('Habilitar formulario en el sitio'),
+                        subtitle: Text(
+                          acceptingApplications
+                              ? 'La página permite abrir el formulario.'
+                              : 'La página muestra que la recepción está cerrada.',
+                        ),
+                        value: acceptingApplications,
+                        onChanged: settingsSnapshot.hasError
+                            ? null
+                            : (value) => _setApplicationsOpen(context, value),
+                      ),
+                    );
+                  },
+                ),
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 16),
+                  child: Text(
+                    'Este control habilita o deshabilita el botón del sitio. Para bloquear también el enlace directo, desactiva “Aceptar respuestas” en Google Forms.',
+                  ),
                 ),
                 const SizedBox(height: 16),
                 Wrap(

@@ -103,6 +103,17 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Estado público de recepción de hojas de vida; solo admin puede cambiarlo.
+    match /config/careers {
+      allow get: if true;
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['acceptingApplications', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['acceptingApplications', 'updatedAt'])
+        && request.resource.data.acceptingApplications is bool
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
     // Solicitudes comerciales: cualquiera puede crear una válida; solo admin la gestiona
     match /leads/{id} {
       allow read, update, delete: if isAdmin();

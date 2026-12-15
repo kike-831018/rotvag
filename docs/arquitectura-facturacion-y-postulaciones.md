@@ -104,7 +104,7 @@ El documento `assets/legal/postulaciones.md` y el consentimiento de Google Forms
 
 ## Estado de la interfaz de postulación
 
-La ruta pública `/trabaje-con-nosotros` muestra las vacantes activas de `careersVacancies` y mantiene un botón para abrir el formulario de Google Forms. El formulario debe incluir una pregunta obligatoria para identificar la vacante seleccionada; las hojas de vida no se suben desde Flutter a Firebase Storage. El administrador puede crear, editar, publicar, ocultar y eliminar vacantes desde el panel de postulaciones.
+La ruta pública `/trabaje-con-nosotros` muestra las vacantes activas de `careersVacancies` y un cartel cuando no hay vacantes. El documento público `config/careers` controla si el botón para abrir Google Forms está habilitado; el administrador puede cambiarlo desde el panel de postulaciones. Para detener también el enlace directo, debe desactivar la recepción en Google Forms. El formulario debe incluir una pregunta obligatoria para identificar la vacante seleccionada; las hojas de vida no se suben desde Flutter a Firebase Storage. El administrador puede crear, editar, publicar, ocultar y eliminar vacantes desde el panel de postulaciones.
 
 El enlace público de RotVag abre directamente el formulario entregado por el propietario y no depende de documentos de configuración de Firestore. Para pausar la recepción se debe apagar “Aceptar respuestas” en Google Forms. El aviso, la autorización y la política de retención deben completarse y aprobarse antes de recibir hojas de vida; actualmente el documento de postulaciones está marcado como borrador.
 
