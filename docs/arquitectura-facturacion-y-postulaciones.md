@@ -54,6 +54,7 @@ Referencias: [Facturación Gratuita DIAN](https://micrositios.dian.gov.co/sistem
 | `invoices/{id}` | Lectura admin o creador; el cliente solo puede crear borradores `electronic: false`; eliminación de borrador y liberación de orden en una operación atómica. |
 | `serviceOrders/{id}` | Admin o técnico propietario; una factura de servicio se vincula mediante `invoiceId` y `isInvoiced` en la misma transacción. |
 | Google Forms / Drive | El formulario recibe los datos y el PDF; Google almacena respuestas y archivos en el Drive del propietario. El postulante inicia sesión con Google para subir un archivo. |
+| `careersVacancies/{id}` | Lectura pública solo de vacantes activas; administración CRUD solo para el rol admin. |
 | `careersApplications/{id}` / Cloud Storage | Colecciones/ruta conservadas solo para datos o archivos antiguos; no se usan para nuevas postulaciones desde Flutter. |
 | `config/issuer` | Lectura de roles operativos y escritura admin. |
 
@@ -81,7 +82,7 @@ Los administradores verán todas las facturas y postulaciones. Los técnicos sol
 
 ## Trabaje con nosotros
 
-La página pública tendrá el enlace **Trabaje con nosotros** junto a **Sede principal** y **Política y tratamiento**. Abrirá un formulario adaptable con datos mínimos de contacto, selección de una hoja de vida PDF, límite de tamaño, confirmación de autorización y estado claro de envío. La solicitud queda disponible solo para administradores.
+La página pública tiene el enlace **Trabaje con nosotros** junto a **Sede principal** y **Política y tratamiento**. Abre una página de vacantes publicadas y ofrece un botón que lleva al formulario de Google Forms para adjuntar la hoja de vida PDF.
 
 La página enlaza al formulario de Google Forms del propietario. Para que esta ruta funcione, el formulario debe estar publicado, tener una pregunta de carga PDF y autorización expresa de tratamiento. Google Forms puede exigir que el postulante inicie sesión con una cuenta Google y guarda archivos en el Drive del propietario.
 
@@ -103,7 +104,7 @@ El documento `assets/legal/postulaciones.md` y el consentimiento de Google Forms
 
 ## Estado de la interfaz de postulación
 
-La app incluye la ruta pública `/trabaje-con-nosotros` y abre el formulario publicado de Google Forms. Las nuevas hojas de vida no se suben desde Flutter a Firebase Storage.
+La ruta pública `/trabaje-con-nosotros` muestra las vacantes activas de `careersVacancies` y mantiene un botón para abrir el formulario de Google Forms. El formulario debe incluir una pregunta obligatoria para identificar la vacante seleccionada; las hojas de vida no se suben desde Flutter a Firebase Storage. El administrador puede crear, editar, publicar, ocultar y eliminar vacantes desde el panel de postulaciones.
 
 El enlace público de RotVag abre directamente el formulario entregado por el propietario y no depende de documentos de configuración de Firestore. Para pausar la recepción se debe apagar “Aceptar respuestas” en Google Forms. El aviso, la autorización y la política de retención deben completarse y aprobarse antes de recibir hojas de vida; actualmente el documento de postulaciones está marcado como borrador.
 
