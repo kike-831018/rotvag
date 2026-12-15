@@ -48,3 +48,7 @@ class _StartupError extends StatelessWidget {
     ),
   );
 }
+
+git add .
+git commit -m "Cambios en trabaje con nosotros"
+git push

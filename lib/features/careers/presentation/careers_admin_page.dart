@@ -45,7 +45,7 @@ class CareersAdminPage extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 const Text(
-                  'El botón público de RotVag solo se habilita si config/legal contiene careersEnabled, careersPrivacyReady y careersConsentConfigured en true. Esto no desactiva el enlace directo de Google Forms: mientras el aviso esté pendiente, desactiva allí la opción de recibir respuestas y no compartas el enlace.',
+                  'El botón público de RotVag abre el formulario directamente. Para pausar la recepción, desactiva “Aceptar respuestas” en Google Forms; el sitio no controla ese estado. Confirma que el formulario tenga autorización expresa y que el aviso y el plazo de conservación estén completos antes de recibir hojas de vida.',
                 ),
                 const SizedBox(height: 20),
                 FilledButton.icon(

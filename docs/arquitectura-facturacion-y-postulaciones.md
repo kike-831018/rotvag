@@ -105,7 +105,7 @@ El documento `assets/legal/postulaciones.md` y el consentimiento de Google Forms
 
 La app incluye la ruta pública `/trabaje-con-nosotros` y abre el formulario publicado de Google Forms. Las nuevas hojas de vida no se suben desde Flutter a Firebase Storage.
 
-El enlace público de RotVag solo aparece si `config/legal.careersEnabled`, `careersPrivacyReady` y `careersConsentConfigured` son `true`. Estos indicadores no detienen el formulario directo: mientras se completa el proceso, también hay que apagar “Aceptar respuestas” en Google Forms y no compartir su URL. La política de retención debe coincidir con la cuenta y carpeta de Drive donde quedan las hojas de vida.
+El enlace público de RotVag abre directamente el formulario entregado por el propietario y no depende de documentos de configuración de Firestore. Para pausar la recepción se debe apagar “Aceptar respuestas” en Google Forms. El aviso, la autorización y la política de retención deben completarse y aprobarse antes de recibir hojas de vida; actualmente el documento de postulaciones está marcado como borrador.
 
 ## Seguimiento de fases
 
