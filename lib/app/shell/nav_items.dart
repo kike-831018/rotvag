@@ -20,7 +20,7 @@ List<NavItem> navItemsFor(Role role) => switch (role) {
     NavItem('Ventas y órdenes', Icons.point_of_sale, '/admin/operaciones'),
     NavItem('Registrar cobro', Icons.receipt_long, '/facturacion'),
     NavItem('Datos del emisor', Icons.business, '/admin/emisor'),
-    NavItem('Precios de planes', Icons.sell, '/admin/planes'),
+    NavItem('Landing: precios de planes', Icons.sell, '/admin/planes'),
     NavItem('Usuarios', Icons.manage_accounts, '/admin/usuarios'),
     NavItem('Mi perfil', Icons.account_circle_outlined, '/perfil'),
   ],

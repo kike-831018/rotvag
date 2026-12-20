@@ -78,7 +78,7 @@ class _PlanPricesPageState extends ConsumerState<PlanPricesPage> {
         'rot-vag-empresarial': 'Rot-Vag Empresarial (valor mensual; 0 = consultar)',
       };
       return ListView(padding: const EdgeInsets.all(20), children: [
-        Text('Precios de planes', style: Theme.of(context).textTheme.headlineSmall),
+        Text('Landing · Precios de planes', style: Theme.of(context).textTheme.headlineSmall),
         const SizedBox(height: 8),
         const Text('Valores mensuales en pesos colombianos (COP). El plan empresarial muestra “Hablemos” cuando su valor es 0.'),
         const SizedBox(height: 20),
