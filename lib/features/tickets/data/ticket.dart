@@ -9,10 +9,12 @@ class Ticket {
     required this.cliente,
     required this.prioridad,
     required this.estado,
+    this.descripcion = '',
+    this.tecnicoNombre = '',
     this.slaDeadline,
     this.createdAt,
   });
-  final String id, titulo, cliente, prioridad, estado;
+  final String id, titulo, cliente, prioridad, estado, descripcion, tecnicoNombre;
   final DateTime? slaDeadline, createdAt;
 
   bool get slaIncumplido =>
@@ -26,6 +28,8 @@ class Ticket {
     cliente: (j['clienteNombre'] ?? '-') as String,
     prioridad: (j['prioridad'] ?? '') as String,
     estado: (j['estado'] ?? '') as String,
+    descripcion: (j['descripcion'] ?? '') as String,
+    tecnicoNombre: (j['tecnicoNombre'] ?? '') as String,
     slaDeadline: toDate(j['slaDeadline']),
     createdAt: toDate(j['createdAt']),
   );

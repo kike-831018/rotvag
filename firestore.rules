@@ -236,7 +236,26 @@ service cloud.firestore {
     // Tickets: admin todos; técnico solo los asignados a él
     match /tickets/{id} {
       allow read: if isAdmin() || (isTech() && resource.data.tecnicoId == request.auth.uid);
-      allow create, delete: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly([
+          'titulo', 'clienteNombre', 'clienteEmail', 'descripcion', 'prioridad',
+          'estado', 'tecnicoId', 'tecnicoNombre', 'creadoPor', 'creadoPorNombre',
+          'slaDeadline', 'createdAt'
+        ])
+        && request.resource.data.titulo is string
+        && request.resource.data.titulo.size() > 0 && request.resource.data.titulo.size() <= 160
+        && request.resource.data.clienteNombre is string
+        && request.resource.data.clienteNombre.size() > 0 && request.resource.data.clienteNombre.size() <= 160
+        && request.resource.data.descripcion is string
+        && request.resource.data.descripcion.size() > 0 && request.resource.data.descripcion.size() <= 4000
+        && request.resource.data.prioridad in ['baja', 'media', 'alta', 'critica']
+        && request.resource.data.estado == 'abierto'
+        && request.resource.data.tecnicoId is string
+        && get(/databases/$(database)/documents/users/$(request.resource.data.tecnicoId)).data.role == 'tecnico'
+        && request.resource.data.creadoPor == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.slaDeadline is timestamp;
+      allow delete: if isAdmin();
       allow update: if isAdmin()
         || (isTech() && resource.data.tecnicoId == request.auth.uid
             && changed().hasOnly(['estado', 'updatedAt', 'closedAt'])

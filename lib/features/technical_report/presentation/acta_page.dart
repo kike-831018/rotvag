@@ -18,6 +18,7 @@ const _labels = <String, String>{
   'equipoMarca': 'Marca',
   'equipoModelo': 'Modelo',
   'equipoSerial': 'Número de serie',
+  'inventario': 'Inventario recibido (accesorios y estado)',
   'fecha': 'Fecha de intervención',
   'diagnostico': 'Diagnóstico',
   'trabajo': 'Trabajo realizado',
@@ -31,7 +32,7 @@ const _required = {
   'fecha',
   'tecnico',
 };
-const _multiline = {'diagnostico', 'trabajo', 'observaciones'};
+const _multiline = {'inventario', 'diagnostico', 'trabajo', 'observaciones'};
 const _sections = {
   'propietarioNombre': 'Datos del propietario',
   'equipoTipo': 'Datos del equipo',
@@ -109,7 +110,7 @@ class _ActaPageState extends State<ActaPage> {
       final fecha = _c['fecha']!.text.trim();
       await shareBytes(
         pdf,
-        filename: 'acta-intervencion-${fecha.isEmpty ? 'servicio' : fecha}.pdf',
+        filename: 'acta-inventario-intervencion-${fecha.isEmpty ? 'servicio' : fecha}.pdf',
         mimeType: 'application/pdf',
       );
     } catch (_) {

@@ -7,6 +7,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:rotvag/core/firebase/firebase_providers.dart';
 import 'package:rotvag/features/auth/presentation/auth_controller.dart';
+import 'package:rotvag/core/session/session.dart';
+import 'package:rotvag/features/users/data/user_repository.dart';
+import 'package:rotvag/features/users/presentation/user_providers.dart';
 
 import '../data/ticket.dart';
 import '../data/tickets_repository.dart';
@@ -45,8 +48,16 @@ class TicketsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tickets = ref.watch(ticketsProvider);
+    final session = ref.watch(authControllerProvider).value;
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
+      floatingActionButton: session?.role == Role.admin
+          ? FloatingActionButton.extended(
+              onPressed: () => _newTicket(context, ref),
+              icon: const Icon(Icons.add),
+              label: const Text('Crear ticket'),
+            )
+          : null,
       body: tickets.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text(e.toString())),
@@ -91,6 +102,95 @@ class TicketsPage extends ConsumerWidget {
     );
   }
 }
+
+Future<void> _newTicket(BuildContext context, WidgetRef ref) async {
+  final users = await ref.read(usersProvider.future);
+  final technicians = users.where((u) => u.role == Role.tecnico).toList();
+  if (!context.mounted) return;
+  if (technicians.isEmpty) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Crea primero un usuario con rol técnico.')),
+    );
+    return;
+  }
+  await showDialog<void>(
+    context: context,
+    builder: (_) => _CreateTicketDialog(technicians: technicians),
+  );
+  ref.invalidate(ticketsProvider);
+}
+
+class _CreateTicketDialog extends ConsumerStatefulWidget {
+  const _CreateTicketDialog({required this.technicians});
+  final List<AppUser> technicians;
+  @override
+  ConsumerState<_CreateTicketDialog> createState() => _CreateTicketDialogState();
+}
+
+class _CreateTicketDialogState extends ConsumerState<_CreateTicketDialog> {
+  final _form = GlobalKey<FormState>();
+  final _title = TextEditingController();
+  final _client = TextEditingController();
+  final _email = TextEditingController();
+  final _description = TextEditingController();
+  String _priority = 'media';
+  String? _technicianId;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _title.dispose(); _client.dispose(); _email.dispose(); _description.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (!_form.currentState!.validate() || _technicianId == null) return;
+    final technician = widget.technicians.firstWhere((u) => u.id == _technicianId);
+    setState(() => _busy = true);
+    try {
+      await ref.read(ticketsRepositoryProvider).create(
+        titulo: _title.text,
+        clienteNombre: _client.text,
+        clienteEmail: _email.text,
+        descripcion: _description.text,
+        prioridad: _priority,
+        tecnicoId: technician.id,
+        tecnicoNombre: technician.nombre,
+      );
+      if (mounted) Navigator.pop(context);
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Crear y asignar ticket'),
+    content: SizedBox(width: 480, child: SingleChildScrollView(child: Form(
+      key: _form,
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        TextFormField(controller: _title, decoration: const InputDecoration(labelText: 'Asunto'), validator: _required),
+        TextFormField(controller: _client, decoration: const InputDecoration(labelText: 'Cliente'), validator: _required),
+        TextFormField(controller: _email, decoration: const InputDecoration(labelText: 'Correo del cliente (opcional)'), keyboardType: TextInputType.emailAddress),
+        TextFormField(controller: _description, decoration: const InputDecoration(labelText: 'Descripción'), minLines: 2, maxLines: 4, validator: _required),
+        DropdownButtonFormField<String>(initialValue: _priority, decoration: const InputDecoration(labelText: 'Prioridad'), items: const [
+          DropdownMenuItem(value: 'baja', child: Text('Baja · SLA 48 h')),
+          DropdownMenuItem(value: 'media', child: Text('Media · SLA 24 h')),
+          DropdownMenuItem(value: 'alta', child: Text('Alta · SLA 8 h')),
+          DropdownMenuItem(value: 'critica', child: Text('Crítica · SLA 4 h')),
+        ], onChanged: (value) => setState(() => _priority = value ?? 'media')),
+        DropdownButtonFormField<String>(initialValue: _technicianId, decoration: const InputDecoration(labelText: 'Asignar técnico'), items: [
+          for (final user in widget.technicians) DropdownMenuItem(value: user.id, child: Text(user.nombre.isEmpty ? user.email : user.nombre)),
+        ], onChanged: (value) => setState(() => _technicianId = value)),
+      ]),
+    ))),
+    actions: [TextButton(onPressed: _busy ? null : () => Navigator.pop(context), child: const Text('Cancelar')), FilledButton(onPressed: _busy ? null : _save, child: Text(_busy ? 'Guardando…' : 'Crear ticket'))],
+  );
+}
+
+String? _required(String? value) => (value ?? '').trim().isEmpty ? 'Campo obligatorio.' : null;
 
 class TicketChatPage extends ConsumerStatefulWidget {
   const TicketChatPage({super.key, required this.ticket});

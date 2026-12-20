@@ -16,6 +16,39 @@ class TicketsRepository {
   CollectionReference<Map<String, dynamic>> get _tickets =>
       _db.collection('tickets');
 
+  Future<void> create({
+    required String titulo,
+    required String clienteNombre,
+    required String clienteEmail,
+    required String descripcion,
+    required String prioridad,
+    required String tecnicoId,
+    required String tecnicoNombre,
+  }) => guard(() async {
+    final actor = _actor();
+    final now = DateTime.now();
+    final hours = switch (prioridad) {
+      'critica' => 4,
+      'alta' => 8,
+      'media' => 24,
+      _ => 48,
+    };
+    await _tickets.add({
+      'titulo': titulo.trim(),
+      'clienteNombre': clienteNombre.trim(),
+      'clienteEmail': clienteEmail.trim().isEmpty ? null : clienteEmail.trim(),
+      'descripcion': descripcion.trim(),
+      'prioridad': prioridad,
+      'estado': 'abierto',
+      'tecnicoId': tecnicoId,
+      'tecnicoNombre': tecnicoNombre,
+      'creadoPor': actor.uid,
+      'creadoPorNombre': actor.nombre,
+      'slaDeadline': Timestamp.fromDate(now.add(Duration(hours: hours))),
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+  });
+
   Future<List<Ticket>> list() => guard(() async {
     final actor = _actor();
     Query<Map<String, dynamic>> q = _tickets;
