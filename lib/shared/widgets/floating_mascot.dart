@@ -4,6 +4,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'brand_animation.dart';
 
@@ -14,10 +15,15 @@ class FloatingMascot extends StatefulWidget {
 }
 
 class _FloatingMascotState extends State<FloatingMascot> {
+  static const _whatsAppNumber = '573016986598';
+  static final _whatsAppUri = Uri.parse(
+    'https://wa.me/$_whatsAppNumber?text=${Uri.encodeComponent('Hola, necesito ayuda.')} ',
+  );
   final _rnd = Random();
   Timer? _timer;
   Offset _pos = Offset.zero;
   bool _placed = false;
+  bool _hovered = false;
 
   double _box(Size s) => s.width < 768 ? 150 : 250;
 
@@ -35,7 +41,7 @@ class _FloatingMascotState extends State<FloatingMascot> {
   }
 
   void _move() {
-    if (!mounted) return;
+    if (!mounted || _hovered) return;
     final s = MediaQuery.sizeOf(context);
     final box = _box(s);
     final pad = s.width * 0.05;
@@ -61,7 +67,42 @@ class _FloatingMascotState extends State<FloatingMascot> {
       top: _pos.dy,
       width: box,
       height: box,
-      child: IgnorePointer(child: BrandAnimation(height: box)),
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        onEnter: (_) {
+          _timer?.cancel();
+          setState(() => _hovered = true);
+        },
+        onExit: (_) {
+          setState(() => _hovered = false);
+          _timer = Timer.periodic(const Duration(seconds: 15), (_) => _move());
+        },
+        child: GestureDetector(
+          onTap: () =>
+              launchUrl(_whatsAppUri, mode: LaunchMode.externalApplication),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              BrandAnimation(height: box, paused: _hovered),
+              if (_hovered)
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.78),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    child: Text(
+                      '¿Necesitas ayuda?\nPresióname e irás a nuestro canal de WhatsApp',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: Colors.white, fontSize: 13),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
