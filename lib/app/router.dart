@@ -38,6 +38,7 @@ const _guards = <String, Set<Role>>{
   '/admin': {Role.admin},
   '/tecnico': {Role.admin, Role.tecnico},
   '/facturacion': {Role.admin, Role.tecnico, Role.tendero},
+  '/tendero': {Role.tendero},
 };
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -126,6 +127,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/tecnico/tickets',
+            builder: (_, _) => const TicketsPage(),
+          ),
+          GoRoute(
+            path: '/tendero/tickets',
             builder: (_, _) => const TicketsPage(),
           ),
           GoRoute(

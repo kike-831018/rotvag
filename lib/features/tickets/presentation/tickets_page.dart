@@ -51,7 +51,7 @@ class TicketsPage extends ConsumerWidget {
     final session = ref.watch(authControllerProvider).value;
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      floatingActionButton: session?.role == Role.admin
+      floatingActionButton: (session?.role == Role.admin || session?.role == Role.tendero)
           ? FloatingActionButton.extended(
               onPressed: () => _newTicket(context, ref),
               icon: const Icon(Icons.add),
@@ -81,6 +81,12 @@ class TicketsPage extends ConsumerWidget {
                           ),
                       trailing: Wrap(
                         children: [
+                          if (session?.role == Role.admin)
+                            IconButton(
+                              tooltip: 'Asignar técnico',
+                              icon: const Icon(Icons.person_add_alt_1),
+                              onPressed: () => _assignTicket(context, ref, t),
+                            ),
                           IconButton(
                             tooltip: 'En progreso',
                             icon: const Icon(Icons.play_arrow),
@@ -103,11 +109,40 @@ class TicketsPage extends ConsumerWidget {
   }
 }
 
-Future<void> _newTicket(BuildContext context, WidgetRef ref) async {
+Future<void> _assignTicket(BuildContext context, WidgetRef ref, Ticket ticket) async {
   final users = await ref.read(usersProvider.future);
   final technicians = users.where((u) => u.role == Role.tecnico).toList();
   if (!context.mounted) return;
-  if (technicians.isEmpty) {
+  AppUser? selected;
+  await showDialog<void>(
+    context: context,
+    builder: (dialogContext) => StatefulBuilder(builder: (context, setDialogState) => AlertDialog(
+      title: const Text('Asignar ticket'),
+      content: DropdownButtonFormField<AppUser>(
+        decoration: const InputDecoration(labelText: 'Técnico'),
+        items: [for (final user in technicians) DropdownMenuItem(value: user, child: Text(user.nombre.isEmpty ? user.email : user.nombre))],
+        onChanged: (value) => setDialogState(() => selected = value),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancelar')),
+        FilledButton(onPressed: selected == null ? null : () async {
+          await ref.read(ticketsRepositoryProvider).assign(ticket.id, selected!.id, selected!.nombre);
+          if (dialogContext.mounted) Navigator.pop(dialogContext);
+          ref.invalidate(ticketsProvider);
+        }, child: const Text('Asignar')),
+      ],
+    )),
+  );
+}
+
+Future<void> _newTicket(BuildContext context, WidgetRef ref) async {
+  final session = ref.read(authControllerProvider).value;
+  final users = session?.role == Role.admin
+      ? await ref.read(usersProvider.future)
+      : <AppUser>[];
+  final technicians = users.where((u) => u.role == Role.tecnico).toList();
+  if (!context.mounted) return;
+  if (session?.role == Role.admin && technicians.isEmpty) {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Crea primero un usuario con rol técnico.')),
     );
@@ -144,8 +179,10 @@ class _CreateTicketDialogState extends ConsumerState<_CreateTicketDialog> {
   }
 
   Future<void> _save() async {
-    if (!_form.currentState!.validate() || _technicianId == null) return;
-    final technician = widget.technicians.firstWhere((u) => u.id == _technicianId);
+    if (!_form.currentState!.validate()) return;
+    final technician = _technicianId == null
+        ? null
+        : widget.technicians.firstWhere((u) => u.id == _technicianId);
     setState(() => _busy = true);
     try {
       await ref.read(ticketsRepositoryProvider).create(
@@ -154,8 +191,8 @@ class _CreateTicketDialogState extends ConsumerState<_CreateTicketDialog> {
         clienteEmail: _email.text,
         descripcion: _description.text,
         prioridad: _priority,
-        tecnicoId: technician.id,
-        tecnicoNombre: technician.nombre,
+        tecnicoId: technician?.id,
+        tecnicoNombre: technician?.nombre ?? '',
       );
       if (mounted) Navigator.pop(context);
     } catch (e) {
@@ -167,7 +204,7 @@ class _CreateTicketDialogState extends ConsumerState<_CreateTicketDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Crear y asignar ticket'),
+    title: const Text('Registrar ticket'),
     content: SizedBox(width: 480, child: SingleChildScrollView(child: Form(
       key: _form,
       child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -181,9 +218,11 @@ class _CreateTicketDialogState extends ConsumerState<_CreateTicketDialog> {
           DropdownMenuItem(value: 'alta', child: Text('Alta · SLA 8 h')),
           DropdownMenuItem(value: 'critica', child: Text('Crítica · SLA 4 h')),
         ], onChanged: (value) => setState(() => _priority = value ?? 'media')),
-        DropdownButtonFormField<String>(initialValue: _technicianId, decoration: const InputDecoration(labelText: 'Asignar técnico'), items: [
-          for (final user in widget.technicians) DropdownMenuItem(value: user.id, child: Text(user.nombre.isEmpty ? user.email : user.nombre)),
-        ], onChanged: (value) => setState(() => _technicianId = value)),
+        if (widget.technicians.isNotEmpty)
+          DropdownButtonFormField<String>(initialValue: _technicianId, decoration: const InputDecoration(labelText: 'Asignar técnico (opcional)'), items: [
+            const DropdownMenuItem(value: null, child: Text('Asignar después')),
+            for (final user in widget.technicians) DropdownMenuItem(value: user.id, child: Text(user.nombre.isEmpty ? user.email : user.nombre)),
+          ], onChanged: (value) => setState(() => _technicianId = value)),
       ]),
     ))),
     actions: [TextButton(onPressed: _busy ? null : () => Navigator.pop(context), child: const Text('Cancelar')), FilledButton(onPressed: _busy ? null : _save, child: Text(_busy ? 'Guardando…' : 'Crear ticket'))],

@@ -22,8 +22,8 @@ class TicketsRepository {
     required String clienteEmail,
     required String descripcion,
     required String prioridad,
-    required String tecnicoId,
-    required String tecnicoNombre,
+    String? tecnicoId,
+    String tecnicoNombre = '',
   }) => guard(() async {
     final actor = _actor();
     final now = DateTime.now();
@@ -53,7 +53,10 @@ class TicketsRepository {
     final actor = _actor();
     Query<Map<String, dynamic>> q = _tickets;
     if (actor.role != Role.admin) {
-      q = q.where('tecnicoId', isEqualTo: actor.uid);
+      q = q.where(
+        actor.role == Role.tecnico ? 'tecnicoId' : 'creadoPor',
+        isEqualTo: actor.uid,
+      );
     }
     final list = (await q.get()).docs
         .map((d) => Ticket.fromJson(withId(d)))
@@ -64,6 +67,13 @@ class TicketsRepository {
     );
     return list;
   });
+
+  Future<void> assign(String ticketId, String technicianId, String technicianName) => guard(() =>
+      _tickets.doc(ticketId).update({
+        'tecnicoId': technicianId,
+        'tecnicoNombre': technicianName,
+        'updatedAt': FieldValue.serverTimestamp(),
+      }));
 
   Future<List<TicketMessage>> messages(String id) => guard(() async {
     final snap = await _tickets

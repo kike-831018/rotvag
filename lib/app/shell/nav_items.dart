@@ -33,6 +33,7 @@ List<NavItem> navItemsFor(Role role) => switch (role) {
     NavItem('Mi perfil', Icons.account_circle_outlined, '/perfil'),
   ],
   Role.tendero => const [
+    NavItem('Mis tickets', Icons.confirmation_number, '/tendero/tickets'),
     NavItem('Registrar cobro', Icons.receipt_long, '/facturacion'),
     NavItem('Mi perfil', Icons.account_circle_outlined, '/perfil'),
   ],

@@ -1,6 +1,7 @@
 //lib/features/technical_report/presentation/acta_page.dart
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:intl/intl.dart';
 import 'package:rotvag/core/files/pdf_fonts.dart';
 import 'package:signature/signature.dart';
@@ -99,6 +100,7 @@ class _ActaPageState extends State<ActaPage> {
       final png = await _sig.toPngBytes();
       if (png == null) throw StateError('firma');
       final fonts = await loadPdfFonts();
+      final logoData = await rootBundle.load('assets/img/logo.png');
       final pdf = await buildActaPdf(
         fields: [
           for (final e in _labels.entries) (e.value, _c[e.key]!.text.trim()),
@@ -106,6 +108,10 @@ class _ActaPageState extends State<ActaPage> {
         signaturePng: png,
         regular: fonts.regular,
         bold: fonts.bold,
+        logo: logoData.buffer.asUint8List(
+          logoData.offsetInBytes,
+          logoData.lengthInBytes,
+        ),
       );
       final fecha = _c['fecha']!.text.trim();
       await shareBytes(
