@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../core/session/session.dart';
 import '../features/admin/presentation/admin_home_page.dart';
 import '../features/admin/presentation/operations_page.dart';
+import '../features/admin/presentation/plan_prices_page.dart';
 import '../features/auth/presentation/auth_controller.dart';
 import '../features/auth/presentation/login_page.dart';
 import '../features/invoicing/presentation/invoicing_page.dart';
@@ -113,6 +114,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/admin/emisor',
             builder: (_, _) => const IssuerSettingsPage(),
+          ),
+          GoRoute(
+            path: '/admin/planes',
+            builder: (_, _) => const PlanPricesPage(),
           ),
           GoRoute(path: '/perfil', builder: (_, _) => const MyProfilePage()),
           GoRoute(

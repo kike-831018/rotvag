@@ -44,6 +44,32 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Precios públicos de los planes; solo administración puede modificarlos.
+    match /config/planPrices {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly([
+          'rotundo-digital', 'vagabundo-digital', 'rotundo-vagabundo',
+          'rot-vag-empresarial', 'updatedAt', 'updatedBy'
+        ])
+        && request.resource.data.keys().hasAll([
+          'rotundo-digital', 'vagabundo-digital', 'rotundo-vagabundo',
+          'rot-vag-empresarial', 'updatedAt', 'updatedBy'
+        ])
+        && request.resource.data['rotundo-digital'] is int
+        && request.resource.data['vagabundo-digital'] is int
+        && request.resource.data['rotundo-vagabundo'] is int
+        && request.resource.data['rot-vag-empresarial'] is int
+        && request.resource.data['rotundo-digital'] >= 0
+        && request.resource.data['vagabundo-digital'] >= 0
+        && request.resource.data['rotundo-vagabundo'] >= 0
+        && request.resource.data['rot-vag-empresarial'] >= 0
+        && request.resource.data.updatedBy == request.auth.uid
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
     // Facturas preparadas: admin todas; cada usuario las suyas
     match /invoices/{id} {
       allow read: if isAdmin() || (signedIn() && resource.data.createdBy == request.auth.uid);

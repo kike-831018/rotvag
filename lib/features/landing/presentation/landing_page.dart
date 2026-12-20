@@ -2,11 +2,13 @@
 
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rotvag/app/theme.dart';
 import 'package:rotvag/shared/widgets/brand_logo.dart';
 import 'package:rotvag/shared/widgets/floating_mascot.dart';
 import 'package:rotvag/shared/widgets/section_title.dart';
 import 'package:rotvag/shared/widgets/service_card.dart';
+import 'plan_prices_providers.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 typedef _Card = (String title, String body);
@@ -147,13 +149,13 @@ const _plans = <_Plan>[
   ),
 ];
 
-class LandingPage extends StatefulWidget {
+class LandingPage extends ConsumerStatefulWidget {
   const LandingPage({super.key});
   @override
-  State<LandingPage> createState() => _LandingPageState();
+  ConsumerState<LandingPage> createState() => _LandingPageState();
 }
 
-class _LandingPageState extends State<LandingPage> {
+class _LandingPageState extends ConsumerState<LandingPage> {
   final _keys = {
     for (final k in ['esencia', 'servicios', 'innovacion', 'planes'])
       k: GlobalKey(),
@@ -247,6 +249,12 @@ class _LandingPageState extends State<LandingPage> {
 
   Widget _planCard(_Plan p) {
     final t = Theme.of(context).textTheme;
+    final prices = ref.watch(planPricesProvider).value;
+    final price = p.planKey == null
+        ? p.price
+        : p.planKey == 'rot-vag-empresarial'
+        ? null
+        : '\$${prices?[p.planKey] ?? 39900} COP / mes';
     return ServiceCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -259,11 +267,11 @@ class _LandingPageState extends State<LandingPage> {
             ),
           ),
           Text(p.audience, style: t.bodySmall),
-          if (p.price != null)
+          if (price != null)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 15),
               child: Text(
-                p.price!,
+                price,
                 style: t.headlineSmall?.copyWith(
                   color: AppColors.primary,
                   fontWeight: FontWeight.bold,
