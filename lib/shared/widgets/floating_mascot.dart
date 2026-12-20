@@ -24,6 +24,8 @@ class _FloatingMascotState extends State<FloatingMascot> {
   Offset _pos = Offset.zero;
   bool _placed = false;
   bool _hovered = false;
+  static const _moveInterval = Duration(seconds: 15);
+  static const _moveDuration = Duration(milliseconds: 900);
 
   double _box(Size s) => s.width < 768 ? 150 : 250;
 
@@ -31,7 +33,7 @@ class _FloatingMascotState extends State<FloatingMascot> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => _move());
-    _timer = Timer.periodic(const Duration(seconds: 15), (_) => _move());
+    _timer = Timer.periodic(_moveInterval, (_) => _move());
   }
 
   @override
@@ -61,7 +63,7 @@ class _FloatingMascotState extends State<FloatingMascot> {
   Widget build(BuildContext context) {
     final box = _box(MediaQuery.sizeOf(context));
     return AnimatedPositioned(
-      duration: _placed ? const Duration(seconds: 15) : Duration.zero,
+      duration: _placed ? _moveDuration : Duration.zero,
       curve: Curves.easeInOut,
       left: _pos.dx,
       top: _pos.dy,
@@ -75,7 +77,9 @@ class _FloatingMascotState extends State<FloatingMascot> {
         },
         onExit: (_) {
           setState(() => _hovered = false);
-          _timer = Timer.periodic(const Duration(seconds: 15), (_) => _move());
+          // Resume movement immediately after the pointer leaves.
+          _move();
+          _timer = Timer.periodic(_moveInterval, (_) => _move());
         },
         child: GestureDetector(
           onTap: () =>
