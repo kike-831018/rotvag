@@ -11,10 +11,12 @@ class Ticket {
     required this.estado,
     this.descripcion = '',
     this.tecnicoNombre = '',
+    this.assigned = false,
     this.slaDeadline,
     this.createdAt,
   });
   final String id, titulo, cliente, prioridad, estado, descripcion, tecnicoNombre;
+  final bool assigned;
   final DateTime? slaDeadline, createdAt;
 
   bool get slaIncumplido =>
@@ -30,6 +32,7 @@ class Ticket {
     estado: (j['estado'] ?? '') as String,
     descripcion: (j['descripcion'] ?? '') as String,
     tecnicoNombre: (j['tecnicoNombre'] ?? '') as String,
+    assigned: (j['tecnicoId'] as String?)?.isNotEmpty == true,
     slaDeadline: toDate(j['slaDeadline']),
     createdAt: toDate(j['createdAt']),
   );

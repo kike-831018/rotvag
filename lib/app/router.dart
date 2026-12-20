@@ -21,6 +21,8 @@ import '../features/legal/data/legal_doc.dart';
 import '../features/legal/presentation/legal_page.dart';
 import '../features/service_orders/presentation/service_orders_page.dart';
 import '../features/technical_report/presentation/acta_page.dart';
+import '../features/technical_report/presentation/store_reception_page.dart';
+import '../features/technical_report/presentation/scan_store_reception_page.dart';
 import '../features/technician/presentation/technician_home_page.dart';
 import '../features/tickets/presentation/tickets_page.dart';
 import '../features/users/presentation/users_page.dart';
@@ -138,6 +140,8 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (_, _) => const ServiceOrdersPage(),
           ),
           GoRoute(path: '/tecnico/acta', builder: (_, _) => const ActaPage()),
+          GoRoute(path: '/tecnico/recepcion', builder: (_, _) => const ScanStoreReceptionPage()),
+          GoRoute(path: '/admin/recepcion', builder: (_, _) => const StoreReceptionPage()),
           GoRoute(
             path: '/facturacion',
             builder: (_, state) => InvoicingPage(

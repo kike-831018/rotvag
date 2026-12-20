@@ -2,12 +2,15 @@
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart' show rootBundle;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:rotvag/core/files/pdf_fonts.dart';
 import 'package:signature/signature.dart';
 
 import '../../../core/files/file_share.dart';
+import '../../auth/presentation/auth_controller.dart';
 import '../data/acta_pdf.dart';
+import 'inventory_receipt_providers.dart';
 
 const _labels = <String, String>{
   'propietarioNombre': 'Propietario',
@@ -41,13 +44,13 @@ const _sections = {
 };
 final _emailRe = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$');
 
-class ActaPage extends StatefulWidget {
+class ActaPage extends ConsumerStatefulWidget {
   const ActaPage({super.key});
   @override
-  State<ActaPage> createState() => _ActaPageState();
+  ConsumerState<ActaPage> createState() => _ActaPageState();
 }
 
-class _ActaPageState extends State<ActaPage> {
+class _ActaPageState extends ConsumerState<ActaPage> {
   final _form = GlobalKey<FormState>();
   final _c = {for (final k in _labels.keys) k: TextEditingController()};
   final _sig = SignatureController(
@@ -119,6 +122,18 @@ class _ActaPageState extends State<ActaPage> {
         filename: 'acta-inventario-intervencion-${fecha.isEmpty ? 'servicio' : fecha}.pdf',
         mimeType: 'application/pdf',
       );
+      final actor = ref.read(authControllerProvider).value;
+      if (actor != null) {
+        await ref.read(inventoryReceiptRepositoryProvider).saveActa(
+          technicianId: actor.uid,
+          technicianName: actor.nombre,
+          customerName: _c['propietarioNombre']!.text.trim(),
+          device: '${_c['equipoTipo']!.text.trim()} ${_c['equipoMarca']!.text.trim()} ${_c['equipoModelo']!.text.trim()}'.trim(),
+          serial: _c['equipoSerial']!.text.trim(),
+          inventory: _c['inventario']!.text.trim(),
+          interventionDate: fecha,
+        );
+      }
     } catch (_) {
       if (mounted) _snack('No se pudo generar el PDF. Intenta de nuevo.');
     } finally {

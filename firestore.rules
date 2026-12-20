@@ -140,6 +140,44 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    match /config/storeReception {
+      allow get: if isAdmin() || isTech();
+      allow list: if false;
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['month', 'token', 'updatedBy', 'updatedAt'])
+        && request.resource.data.month is string
+        && request.resource.data.token is string
+        && request.resource.data.token.size() == 64
+        && request.resource.data.updatedBy == request.auth.uid
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /inventoryActas/{id} {
+      allow read: if isAdmin() || (isTech() && resource.data.technicianId == request.auth.uid);
+      allow create: if isTech()
+        && request.resource.data.keys().hasOnly([
+          'technicianId', 'technicianName', 'customerName', 'device', 'serial', 'inventory',
+          'interventionDate', 'month', 'receivedAtStore', 'createdAt'
+        ])
+        && request.resource.data.technicianId == request.auth.uid
+        && request.resource.data.customerName is string
+        && request.resource.data.device is string
+        && request.resource.data.month is string
+        && request.resource.data.receivedAtStore == false
+        && request.resource.data.createdAt == request.time;
+      allow update: if isTech()
+        && resource.data.technicianId == request.auth.uid
+        && resource.data.receivedAtStore == false
+        && changed().hasOnly(['receivedAtStore', 'receivedAt', 'receiptMonth', 'receiptToken'])
+        && request.resource.data.receivedAtStore == true
+        && request.resource.data.receiptMonth == resource.data.month
+        && request.resource.data.receivedAt == request.time
+        && get(/databases/$(database)/documents/config/storeReception).data.month == request.resource.data.receiptMonth
+        && get(/databases/$(database)/documents/config/storeReception).data.token == request.resource.data.receiptToken;
+      allow delete: if isAdmin();
+    }
+
     // Solicitudes comerciales: cualquiera puede crear una válida; solo admin la gestiona
     match /leads/{id} {
       allow read, update, delete: if isAdmin();
@@ -267,8 +305,13 @@ service cloud.firestore {
 
       match /messages/{mid} {
         function ticketTech() { return get(/databases/$(database)/documents/tickets/$(id)).data.tecnicoId; }
-        allow read: if isAdmin() || (isTech() && ticketTech() == request.auth.uid);
-        allow create: if (isAdmin() || (isTech() && ticketTech() == request.auth.uid))
+        function ticketOwner() { return get(/databases/$(database)/documents/tickets/$(id)).data.creadoPor; }
+        allow read: if isAdmin()
+          || (isTech() && ticketTech() == request.auth.uid)
+          || (role() == 'tendero' && ticketOwner() == request.auth.uid);
+        allow create: if (isAdmin()
+            || (isTech() && ticketTech() == request.auth.uid)
+            || (role() == 'tendero' && ticketOwner() == request.auth.uid))
           && request.resource.data.keys().hasOnly(['mensaje', 'autorRol', 'autorId', 'autorNombre', 'createdAt'])
           && request.resource.data.autorId == request.auth.uid
           && request.resource.data.autorRol == role()

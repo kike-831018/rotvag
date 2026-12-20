@@ -70,7 +70,9 @@ class TicketsPage extends ConsumerWidget {
                       tileColor: t.slaIncumplido ? scheme.errorContainer : null,
                       title: Text(t.titulo),
                       subtitle: Text(
-                        '${t.cliente} · ${t.prioridad} · ${t.estado}\nSLA: ${_date(t.slaDeadline)}',
+                        '${t.cliente} · ${t.prioridad} · ${t.estado}\n'
+                        '${t.assigned ? 'Técnico: ${t.tecnicoNombre.isEmpty ? 'asignado' : t.tecnicoNombre}' : 'SIN ASIGNAR · requiere responsable'}'
+                        ' · SLA: ${_date(t.slaDeadline)}',
                       ),
                       isThreeLine: true,
                       onTap: () =>
