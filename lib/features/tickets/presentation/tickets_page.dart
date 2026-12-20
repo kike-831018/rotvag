@@ -33,9 +33,10 @@ class TicketsPage extends ConsumerWidget {
     WidgetRef ref,
     Ticket t,
     String estado,
+    {String? pendingReason}
   ) async {
     try {
-      await ref.read(ticketsRepositoryProvider).setEstado(t.id, estado);
+      await ref.read(ticketsRepositoryProvider).setEstado(t.id, estado, pendingReason: pendingReason);
       ref.invalidate(ticketsProvider);
     } catch (e) {
       if (context.mounted) {
@@ -45,10 +46,17 @@ class TicketsPage extends ConsumerWidget {
     }
   }
 
+  String _statusLabel(Ticket ticket) => switch (ticket.estado) {
+    'en_progreso' => 'En progreso',
+    'cerrado' => 'Completo',
+    _ => 'Pendiente',
+  };
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tickets = ref.watch(ticketsProvider);
     final session = ref.watch(authControllerProvider).value;
+    final canManage = session?.role == Role.admin || session?.role == Role.tecnico;
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       floatingActionButton: (session?.role == Role.admin || session?.role == Role.tendero)
@@ -65,12 +73,23 @@ class TicketsPage extends ConsumerWidget {
             ? const Center(child: Text('No hay tickets.'))
             : ListView(
                 children: [
+                  if (session?.role == Role.tecnico)
+                    Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Text(
+                        'Tickets asignados este mes · '
+                        'Pendientes: ${list.where((t) => t.estado == 'abierto' || t.estado == 'pendiente' || t.estado == 'esperando_cliente').length} · '
+                        'En progreso: ${list.where((t) => t.estado == 'en_progreso').length} · '
+                        'Completos: ${list.where((t) => t.estado == 'cerrado').length}',
+                      ),
+                    ),
                   for (final t in list)
                     ListTile(
                       tileColor: t.slaIncumplido ? scheme.errorContainer : null,
                       title: Text(t.titulo),
                       subtitle: Text(
-                        '${t.cliente} · ${t.prioridad} · ${t.estado}\n'
+                        '${t.cliente} · ${t.prioridad} · Estado: ${_statusLabel(t)}\n'
+                        '${session?.role == Role.admin || t.estado != 'pendiente' || t.pendingReason.isEmpty ? '' : 'Motivo: ${t.pendingReason} · '}'
                         '${t.assigned ? 'Técnico: ${t.tecnicoNombre.isEmpty ? 'asignado' : t.tecnicoNombre}' : 'SIN ASIGNAR · requiere responsable'}'
                         ' · SLA: ${_date(t.slaDeadline)}',
                       ),
@@ -90,16 +109,25 @@ class TicketsPage extends ConsumerWidget {
                               onPressed: () => _assignTicket(context, ref, t),
                             ),
                           IconButton(
+                            tooltip: 'Marcar pendiente',
+                            icon: const Icon(Icons.pause_circle_outline),
+                            onPressed: session?.role == Role.tecnico
+                                ? () => _choosePendingReason(context, ref, t)
+                                : null,
+                          ),
+                          IconButton(
                             tooltip: 'En progreso',
                             icon: const Icon(Icons.play_arrow),
-                            onPressed: () =>
-                                _setEstado(context, ref, t, 'en_progreso'),
+                            onPressed: canManage
+                                ? () => _setEstado(context, ref, t, 'en_progreso')
+                                : null,
                           ),
                           IconButton(
                             tooltip: 'Cerrar',
                             icon: const Icon(Icons.check),
-                            onPressed: () =>
-                                _setEstado(context, ref, t, 'cerrado'),
+                            onPressed: canManage
+                                ? () => _setEstado(context, ref, t, 'cerrado')
+                                : null,
                           ),
                         ],
                       ),
@@ -108,6 +136,21 @@ class TicketsPage extends ConsumerWidget {
               ),
       ),
     );
+  }
+}
+
+Future<void> _choosePendingReason(BuildContext context, WidgetRef ref, Ticket ticket) async {
+  const reasons = ['Esperando respuesta del cliente', 'Esperando repuesto', 'Pendiente de aprobación', 'Visita por agendar', 'Otro'];
+  final reason = await showDialog<String>(context: context, builder: (context) => SimpleDialog(
+    title: const Text('Motivo pendiente'),
+    children: [for (final value in reasons) SimpleDialogOption(onPressed: () => Navigator.pop(context, value), child: Text(value))],
+  ));
+  if (reason == null || !context.mounted) return;
+  try {
+    await ref.read(ticketsRepositoryProvider).setEstado(ticket.id, 'pendiente', pendingReason: reason);
+    ref.invalidate(ticketsProvider);
+  } catch (e) {
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
   }
 }
 

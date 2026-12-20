@@ -300,8 +300,13 @@ service cloud.firestore {
       allow delete: if isAdmin();
       allow update: if isAdmin()
         || (isTech() && resource.data.tecnicoId == request.auth.uid
-            && changed().hasOnly(['estado', 'updatedAt', 'closedAt'])
-            && request.resource.data.estado in ['abierto', 'en_progreso', 'esperando_cliente', 'cerrado']);
+            && changed().hasOnly(['estado', 'pendingReason', 'updatedAt', 'closedAt'])
+            && request.resource.data.estado in ['abierto', 'pendiente', 'en_progreso', 'cerrado']
+            && (request.resource.data.estado != 'pendiente'
+              || request.resource.data.pendingReason in [
+                'Esperando respuesta del cliente', 'Esperando repuesto',
+                'Pendiente de aprobación', 'Visita por agendar', 'Otro'
+              ]));
 
       match /messages/{mid} {
         function ticketTech() { return get(/databases/$(database)/documents/tickets/$(id)).data.tecnicoId; }

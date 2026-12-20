@@ -7,7 +7,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/session/session.dart';
 import 'ticket.dart';
 
-const ticketStates = ['abierto', 'en_progreso', 'esperando_cliente', 'cerrado'];
+const ticketStates = ['abierto', 'pendiente', 'en_progreso', 'cerrado'];
 
 class TicketsRepository {
   TicketsRepository(this._db, this._actor);
@@ -61,6 +61,15 @@ class TicketsRepository {
     final list = (await q.get()).docs
         .map((d) => Ticket.fromJson(withId(d)))
         .toList();
+    if (actor.role == Role.tecnico) {
+      final now = DateTime.now();
+      final monthStart = DateTime(now.year, now.month);
+      final nextMonth = DateTime(now.year, now.month + 1);
+      list.removeWhere((ticket) =>
+          ticket.createdAt == null ||
+          ticket.createdAt!.isBefore(monthStart) ||
+          !ticket.createdAt!.isBefore(nextMonth));
+    }
     list.sort(
       (a, b) =>
           (b.createdAt ?? DateTime(0)).compareTo(a.createdAt ?? DateTime(0)),
@@ -99,7 +108,7 @@ class TicketsRepository {
     });
   });
 
-  Future<void> setEstado(String id, String estado) => guard(() async {
+  Future<void> setEstado(String id, String estado, {String? pendingReason}) => guard(() async {
     if (!ticketStates.contains(estado)) {
       throw const ApiException('Estado inválido');
     }
@@ -107,6 +116,7 @@ class TicketsRepository {
     final batch = _db.batch();
     batch.update(_tickets.doc(id), {
       'estado': estado,
+      'pendingReason': estado == 'pendiente' ? pendingReason : FieldValue.delete(),
       'updatedAt': FieldValue.serverTimestamp(),
       'closedAt': estado == 'cerrado'
           ? FieldValue.serverTimestamp()

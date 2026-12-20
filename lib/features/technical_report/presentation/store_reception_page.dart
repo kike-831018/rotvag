@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import '../../../features/auth/presentation/auth_controller.dart';
 import '../data/inventory_receipt_repository.dart';
@@ -40,7 +41,20 @@ class _StoreReceptionPageState extends ConsumerState<StoreReceptionPage> {
       const SizedBox(height: 8),
       Text('QR compartido para todos los técnicos. Vigencia: $month. Al escanearlo, se marcan recibidas todas las actas de visita del mes del técnico que inició sesión.'),
       const SizedBox(height: 20),
-      if (_token != null) Center(child: QrImageView(data: 'rotvag-store-reception:$month:$_token', size: 260)),
+      if (_token != null) ...[
+        Center(child: QrImageView(data: 'rotvag-store-reception:$month:$_token', size: 260)),
+        SelectableText('rotvag-store-reception:$month:$_token', textAlign: TextAlign.center),
+        Align(alignment: Alignment.center, child: TextButton.icon(
+          onPressed: () async {
+            final messenger = ScaffoldMessenger.of(context);
+            await Clipboard.setData(ClipboardData(text: 'rotvag-store-reception:$month:$_token'));
+            if (!mounted) return;
+            messenger.showSnackBar(const SnackBar(content: Text('Código QR copiado.')));
+          },
+          icon: const Icon(Icons.copy),
+          label: const Text('Copiar código para ingreso manual'),
+        )),
+      ],
       if (_token == null) const Text('Aún no se ha generado el QR de este mes.'),
       Align(alignment: Alignment.centerLeft, child: FilledButton.icon(onPressed: _busy ? null : _generate, icon: const Icon(Icons.qr_code), label: Text(_busy ? 'Generando…' : 'Generar / renovar QR mensual'))),
     ]);
