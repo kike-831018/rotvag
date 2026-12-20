@@ -7,7 +7,7 @@ import '../data/careers_vacancy.dart';
 import 'careers_page.dart';
 
 const _careersEditorUrl =
-    'https://docs.google.com/forms/d/1FAIpQLScecLwTXumXaFp7-Eg3q3cjDkcKv0vGJRJaxSTXkiIYdw9QZA/edit';
+    'https://docs.google.com/forms/d/1V40lltMi1sm1yCszLm-5suT_EzXVdaTGYvelL2-MYQA/edit';
 
 class CareersAdminPage extends StatelessWidget {
   const CareersAdminPage({super.key});
