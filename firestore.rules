@@ -51,20 +51,26 @@ service cloud.firestore {
       allow create, update: if isAdmin()
         && request.resource.data.keys().hasOnly([
           'rotundo-digital', 'vagabundo-digital', 'rotundo-vagabundo',
-          'rot-vag-empresarial', 'updatedAt', 'updatedBy'
+          'rot-vag-empresarial', 'otros-vagabundos-soporte',
+          'otros-vagabundos-instalaciones', 'updatedAt', 'updatedBy'
         ])
         && request.resource.data.keys().hasAll([
           'rotundo-digital', 'vagabundo-digital', 'rotundo-vagabundo',
-          'rot-vag-empresarial', 'updatedAt', 'updatedBy'
+          'rot-vag-empresarial', 'otros-vagabundos-soporte',
+          'otros-vagabundos-instalaciones', 'updatedAt', 'updatedBy'
         ])
         && request.resource.data['rotundo-digital'] is int
         && request.resource.data['vagabundo-digital'] is int
         && request.resource.data['rotundo-vagabundo'] is int
         && request.resource.data['rot-vag-empresarial'] is int
+        && request.resource.data['otros-vagabundos-soporte'] is int
+        && request.resource.data['otros-vagabundos-instalaciones'] is int
         && request.resource.data['rotundo-digital'] >= 0
         && request.resource.data['vagabundo-digital'] >= 0
         && request.resource.data['rotundo-vagabundo'] >= 0
         && request.resource.data['rot-vag-empresarial'] >= 0
+        && request.resource.data['otros-vagabundos-soporte'] >= 0
+        && request.resource.data['otros-vagabundos-instalaciones'] >= 0
         && request.resource.data.updatedBy == request.auth.uid
         && request.resource.data.updatedAt == request.time;
       allow delete: if false;

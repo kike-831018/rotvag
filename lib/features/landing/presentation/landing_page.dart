@@ -8,7 +8,9 @@ import 'package:rotvag/shared/widgets/brand_logo.dart';
 import 'package:rotvag/shared/widgets/floating_mascot.dart';
 import 'package:rotvag/shared/widgets/section_title.dart';
 import 'package:rotvag/shared/widgets/service_card.dart';
+
 import 'plan_prices_providers.dart';
+
 import 'package:url_launcher/url_launcher.dart';
 
 typedef _Card = (String title, String body);
@@ -122,6 +124,7 @@ const _plans = <_Plan>[
     cta: 'Hablemos',
   ),
   _Plan(
+    planKey: 'otros-vagabundos-soporte',
     name: 'Otros Vagabundos',
     audience: 'General',
     price: r'Desde $30.000 COP',
@@ -135,6 +138,7 @@ const _plans = <_Plan>[
     ],
   ),
   _Plan(
+    planKey: 'otros-vagabundos-instalaciones',
     name: 'Otros Vagabundos',
     audience: 'General',
     price: r'Desde $30.000 COP',
@@ -254,6 +258,8 @@ class _LandingPageState extends ConsumerState<LandingPage> {
         ? p.price
         : p.planKey == 'rot-vag-empresarial'
         ? null
+        : p.planKey!.startsWith('otros-vagabundos-')
+        ? 'Desde \$${prices?[p.planKey] ?? 30000} COP'
         : '\$${prices?[p.planKey] ?? 39900} COP / mes';
     return ServiceCard(
       child: Column(

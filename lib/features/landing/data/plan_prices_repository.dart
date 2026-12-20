@@ -5,6 +5,8 @@ const defaultPlanPrices = <String, int>{
   'vagabundo-digital': 69900,
   'rotundo-vagabundo': 99900,
   'rot-vag-empresarial': 0,
+  'otros-vagabundos-soporte': 30000,
+  'otros-vagabundos-instalaciones': 30000,
 };
 
 class PlanPricesRepository {

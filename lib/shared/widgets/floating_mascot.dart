@@ -25,7 +25,7 @@ class _FloatingMascotState extends State<FloatingMascot> {
   bool _placed = false;
   bool _hovered = false;
   static const _moveInterval = Duration(seconds: 15);
-  static const _moveDuration = Duration(milliseconds: 900);
+  static const _moveDuration = Duration(milliseconds: 3600);
 
   double _box(Size s) => s.width < 768 ? 150 : 250;
 

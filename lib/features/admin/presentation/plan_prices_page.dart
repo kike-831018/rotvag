@@ -76,6 +76,8 @@ class _PlanPricesPageState extends ConsumerState<PlanPricesPage> {
         'vagabundo-digital': 'Vagabundo Digital',
         'rotundo-vagabundo': 'Rotundo Vagabundo',
         'rot-vag-empresarial': 'Rot-Vag Empresarial (valor mensual; 0 = consultar)',
+        'otros-vagabundos-soporte': 'Otros Vagabundos · soporte, sistemas y mantenimiento (desde)',
+        'otros-vagabundos-instalaciones': 'Otros Vagabundos · instalaciones, redes y configuración (desde)',
       };
       return ListView(padding: const EdgeInsets.all(20), children: [
         Text('Landing · Precios de planes', style: Theme.of(context).textTheme.headlineSmall),

@@ -22,6 +22,8 @@ Plataforma web para apoyar la operación de **Rotundos Vagabundos**. Reúne info
 
 La publicación se realiza desde el flujo automatizado de GitHub Actions al actualizar la rama principal del repositorio. GitHub Pages debe estar habilitado con **GitHub Actions** como fuente de publicación.
 
+El flujo publica también `404.html` como respaldo de navegación para que las rutas internas de Flutter abran correctamente al recargar o al entrar desde un enlace directo. La compilación web no instala un service worker, así el navegador solicita los archivos actualizados después de cada publicación.
+
 La compilación se configura para la ruta del repositorio en GitHub Pages. Si el sitio se publica bajo un dominio personalizado en la raíz, debe ajustarse la ruta base de Flutter en el flujo de publicación.
 
 Los servicios externos asociados al sitio deben tener configurado el dominio público de la página. No se incluyen credenciales privadas en el repositorio.
